@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DECKS } from '@/models/exercises';
-import { DeckKey, NavTab, SoundMode, ThemeMode } from '@/models/types';
+import { WEEKDAY_LABELS } from '@/models/rotation';
+import { DeckKey, NavTab, SoundMode, ThemeMode, WeekdayIndex } from '@/models/types';
 import { useWorkoutState } from '@/controllers/useWorkoutState';
 import { useAudioEngine } from '@/controllers/useAudioEngine';
 import { useRestTimer } from '@/controllers/useRestTimer';
@@ -14,6 +15,8 @@ import { ScheduleView } from '@/views/ScheduleView';
 import { RulesView } from '@/views/RulesView';
 import { RestTimerModal } from '@/views/RestTimerModal';
 import { TempoPacerModal } from '@/views/TempoPacerModal';
+import { ProfileModal } from '@/views/ProfileModal';
+import { StreakModal } from '@/views/StreakModal';
 
 interface ToastState {
   msg: string;
@@ -26,10 +29,22 @@ function fmtTime(s: number) {
 
 export const App: React.FC = () => {
   const workout = useWorkoutState();
-  const { state, sheetUrls, nextSlot, isExDone } = workout;
+  const {
+    state,
+    sheetUrls,
+    avatarUrls,
+    todayKey,
+    rotationSlots,
+    streakStats,
+    nextSlot,
+    pendingSlot,
+    isExDone,
+  } = workout;
   const audio = useAudioEngine(state.soundMode);
 
   const [activeTab, setActiveTab] = useState<NavTab>('cockpit');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [slideDir, setSlideDir] = useState<'next' | 'prev' | ''>('');
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -40,6 +55,12 @@ export const App: React.FC = () => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), onUndo ? 5000 : 2200);
   }, []);
+
+  const maybeOpenStreakCelebration = useCallback(() => {
+    if (state.lastStreakClaimDate !== todayKey) {
+      setStreakModalOpen(true);
+    }
+  }, [state.lastStreakClaimDate, todayKey]);
 
   const items = DECKS[state.activeDeck] || DECKS.warmup;
   const currentIdx = Math.max(0, Math.min(items.length - 1, state.deckIdx[state.activeDeck] || 0));
@@ -88,10 +109,15 @@ export const App: React.FC = () => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === 'Escape') {
+        if (streakModalOpen) {
+          workout.claimStreakToday();
+          return setStreakModalOpen(false);
+        }
+        if (profileOpen) return setProfileOpen(false);
         if (tempoPacer.isOpen) return tempoPacer.closeModal();
         if (restTimer.isOpen) return restTimer.closeModal();
       }
-      if (activeTab === 'workout') {
+      if (activeTab === 'workout' && !profileOpen && !streakModalOpen) {
         if (e.key === 'ArrowRight') {
           e.preventDefault();
           goNext();
@@ -104,7 +130,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, tempoPacer, restTimer, goNext, goPrev]);
+  }, [activeTab, profileOpen, streakModalOpen, tempoPacer, restTimer, workout, goNext, goPrev]);
 
   const handleStartDeck = useCallback(
     (deck: DeckKey, idx?: number) => {
@@ -140,6 +166,32 @@ export const App: React.FC = () => {
     [workout, audio, showToast]
   );
 
+  const handleUpdateWorkoutDays = useCallback(
+    (days: WeekdayIndex[]) => {
+      if (workout.setWorkoutDays(days)) {
+        const labels = days.map((d) => WEEKDAY_LABELS[d]).join(' · ');
+        showToast(`Workout days: ${labels}`);
+      }
+    },
+    [workout, showToast]
+  );
+
+  const handleQuickCheckIn = useCallback(() => {
+    if (streakStats.todayDone) {
+      setStreakModalOpen(true);
+      return;
+    }
+    if (!streakStats.isTodayScheduled) {
+      showToast(`Rest day — next workout is ${streakStats.nextWorkoutDayLabel}`);
+      return;
+    }
+    const logged = workout.logActivityForDate(todayKey);
+    if (logged) {
+      audio.playChime();
+      setStreakModalOpen(true);
+    }
+  }, [streakStats, workout, todayKey, audio, showToast]);
+
   const doneA = DECKS.workoutA.filter(isExDone).length;
   const doneB = DECKS.workoutB.filter(isExDone).length;
   const isWarmup = state.activeDeck === 'warmup';
@@ -172,7 +224,9 @@ export const App: React.FC = () => {
       <Header
         theme={state.theme}
         soundMode={state.soundMode}
-        onGoHome={() => setActiveTab('cockpit')}
+        profile={state.profile}
+        avatarUrls={avatarUrls}
+        onOpenProfile={() => setProfileOpen(true)}
         onCycleTheme={() => {
           const next = workout.cycleTheme();
           const label = next === 'coral' ? 'Obsidian Coral' : next === 'light' ? 'Warm Sand Light' : 'Monotone Noir';
@@ -194,11 +248,16 @@ export const App: React.FC = () => {
       <main className="app-main">
         {activeTab === 'cockpit' && (
           <CockpitView
+            streakStats={streakStats}
+            workoutDays={state.workoutDays}
+            rotationSlots={rotationSlots}
             nextSlot={nextSlot}
             rotationDone={state.rotationDone}
             sets={state.sets}
             isExDone={isExDone}
             tempoKey={tempoPacer.tempoKey}
+            onOpenProfile={() => setProfileOpen(true)}
+            onQuickCheckIn={handleQuickCheckIn}
             onStartDeck={handleStartDeck}
             onOpenRest={() => restTimer.openModal(currentExercise.id)}
             onOpenPacer={() => tempoPacer.openModal(currentExercise.id)}
@@ -299,10 +358,11 @@ export const App: React.FC = () => {
                 note={state.notes[currentExercise.id] || ''}
                 sheetUrls={sheetUrls}
                 nextSlot={nextSlot}
+                pendingSlot={pendingSlot}
                 isDeckComplete={isDeckComplete}
                 onToggleSet={(k, checked) => {
-                  workout.toggleSet(k, checked);
-                  if (checked) {
+                  const changed = workout.toggleSet(k, checked);
+                  if (changed && checked) {
                     audio.playChime();
                     restTimer.startBackground(currentExercise.id);
                     showToast('Set complete — Rest timer started');
@@ -314,12 +374,25 @@ export const App: React.FC = () => {
                 onJumpDeck={(target) => handleStartDeck(target, 0)}
                 onLogWorkout={() => {
                   const wt = state.activeDeck === 'workoutA' ? 'A' : 'B';
-                  const slot = workout.logWorkoutToSchedule(wt);
-                  if (slot) {
-                    audio.playChime();
-                    showToast(`Logged W${slot.week} ${slot.day} (Workout ${wt})`);
-                  } else {
-                    showToast(`All Workout ${wt} slots already logged!`);
+                  const res = workout.logWorkoutToSchedule(wt);
+                  if (res.reason === 'wrong_order' && res.expectedSlot) {
+                    showToast(
+                      `Complete W${res.expectedSlot.week} ${res.expectedSlot.day} (Workout ${res.expectedSlot.type}) first`
+                    );
+                    return;
+                  }
+                  if (res.reason === 'all_done') {
+                    showToast('All 12 sessions are already logged');
+                    return;
+                  }
+                  audio.playChime();
+                  if (res.loggedToCalendar) maybeOpenStreakCelebration();
+                  if (res.slot) {
+                    showToast(
+                      res.loggedToCalendar
+                        ? `Logged W${res.slot.week} ${res.slot.day} (Workout ${wt})`
+                        : `Logged W${res.slot.week} ${res.slot.day} (Rest day — streak unchanged)`
+                    );
                   }
                 }}
                 onResetWorkout={() => {
@@ -364,10 +437,26 @@ export const App: React.FC = () => {
 
         {activeTab === 'schedule' && (
           <ScheduleView
+            activityLog={state.activityLog}
+            workoutDays={state.workoutDays}
+            todayKey={todayKey}
+            streakStats={streakStats}
+            rotationSlots={rotationSlots}
             rotationDone={state.rotationDone}
             nextSlot={nextSlot}
+            pendingSlot={pendingSlot}
+            onUpdateWorkoutDays={handleUpdateWorkoutDays}
+            onClearActivityLog={() => {
+              const prev = workout.clearActivityLog();
+              showToast('Calendar history cleared', () => workout.restoreActivityLog(prev));
+            }}
             onToggleSlot={(id) => {
-              if (workout.toggleSlotDone(id)) audio.playChime();
+              const { changed, becameDone } = workout.toggleSlotDone(id);
+              if (changed && becameDone) {
+                const logged = workout.logActivityForDate(todayKey);
+                audio.playChime();
+                if (logged) maybeOpenStreakCelebration();
+              }
             }}
             onReset={() => {
               const prev = workout.resetSchedule();
@@ -387,7 +476,6 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Unified Live Telemetry Pill docked cleanly above Curved BottomNav */}
       {showLiveBar && (
         <div className="live-dock-wrap">
           <div className="live-dock-pill">
@@ -436,6 +524,31 @@ export const App: React.FC = () => {
       )}
 
       <BottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
+
+      <ProfileModal
+        isOpen={profileOpen}
+        profile={state.profile}
+        avatarUrls={avatarUrls}
+        onSave={(patch) => {
+          workout.updateProfile(patch);
+          showToast('Profile saved');
+        }}
+        onClose={() => setProfileOpen(false)}
+      />
+
+      <StreakModal
+        isOpen={streakModalOpen}
+        stats={streakStats}
+        onClaim={() => {
+          workout.claimStreakToday();
+          setStreakModalOpen(false);
+          showToast(
+            streakStats.weekGoalMet
+              ? `Weekly streak: ${streakStats.currentWeeklyStreak} wk${streakStats.currentWeeklyStreak === 1 ? '' : 's'}`
+              : `${streakStats.weeklyCount}/${streakStats.weeklyTarget} workouts this week`
+          );
+        }}
+      />
 
       <TempoPacerModal
         tempoKey={tempoPacer.tempoKey}

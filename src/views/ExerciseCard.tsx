@@ -12,6 +12,7 @@ interface ExerciseCardProps {
   note: string;
   sheetUrls: Record<SheetKey, string | null>;
   nextSlot: RotationSlot;
+  pendingSlot: RotationSlot | null;
   isDeckComplete: boolean;
   onToggleSet: (setKey: string, checked: boolean) => void;
   onUpdateNote: (text: string) => void;
@@ -43,6 +44,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   note,
   sheetUrls,
   nextSlot,
+  pendingSlot,
   isDeckComplete,
   onToggleSet,
   onUpdateNote,
@@ -56,6 +58,24 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   const isLast = index === total - 1;
   const animClass = direction === 'next' ? 'anim-next' : direction === 'prev' ? 'anim-prev' : '';
   const targetDeck: DeckKey = nextSlot.type === 'B' ? 'workoutB' : 'workoutA';
+  const currentDeckType = deckKey === 'workoutA' ? 'A' : deckKey === 'workoutB' ? 'B' : null;
+  const canLogCurrentDeck = Boolean(
+    pendingSlot && currentDeckType && pendingSlot.type === currentDeckType
+  );
+
+  let completedSets = 0;
+  if (exercise.sets) {
+    for (let setNum = 1; setNum <= exercise.sets; setNum++) {
+      if (sets[`${exercise.id}-s${setNum}`]) completedSets++;
+      else break;
+    }
+  }
+
+  const logBtnLabel = !pendingSlot
+    ? '✓ 4-Week Cycle Done'
+    : canLogCurrentDeck
+    ? `✓ Log W${pendingSlot.week} ${pendingSlot.day} (Deck ${pendingSlot.type})`
+    : `🔒 Finish W${pendingSlot.week} ${pendingSlot.day} (Deck ${pendingSlot.type}) First`;
 
   return (
     <article key={`${exercise.id}-${index}`} className={`exercise-card ${animClass}`}>
@@ -65,10 +85,21 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           <div className="trophy-icon" aria-hidden="true">🏆</div>
           <div className="trophy-text">
             <strong>{deckKey === 'workoutA' ? 'Workout A' : 'Workout B'} Complete!</strong>
-            <span>All target sets checked off. Log it to your 4-week rotation.</span>
+            <span>
+              {canLogCurrentDeck
+                ? `Ready to log W${pendingSlot!.week} ${pendingSlot!.day} to your rotation.`
+                : pendingSlot
+                ? `Complete W${pendingSlot.week} ${pendingSlot.day} (Workout ${pendingSlot.type}) first to log in order.`
+                : 'All 12 sessions in your 4-week rotation are logged.'}
+            </span>
           </div>
-          <button type="button" className="success-cta" onClick={onLogWorkout}>
-            Log Session
+          <button
+            type="button"
+            className="success-cta"
+            disabled={!canLogCurrentDeck}
+            onClick={onLogWorkout}
+          >
+            {canLogCurrentDeck ? 'Log Session' : pendingSlot ? `Deck ${pendingSlot.type} First` : 'Cycle Done'}
           </button>
         </div>
       )}
@@ -119,19 +150,31 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           <div className="module-label">Set Tracker</div>
           <div className="set-grid">
             {Array.from({ length: exercise.sets }, (_, i) => {
-              const k = `${exercise.id}-s${i + 1}`;
-              const checked = !!sets[k];
+              const setNum = i + 1;
+              const k = `${exercise.id}-s${setNum}`;
+              const checked = setNum <= completedSets;
+              const isNextSet = setNum === completedSets + 1;
+              const isLastDone = setNum === completedSets;
+              const isLockedFuture = setNum > completedSets + 1;
+              const isLockedPast = checked && !isLastDone;
               return (
                 <button
                   key={k}
                   type="button"
                   role="checkbox"
                   aria-checked={checked}
-                  className={`set-tile ${checked ? 'is-checked' : ''}`}
+                  disabled={isLockedFuture || isLockedPast}
+                  className={`set-tile ${checked ? 'is-checked' : ''} ${
+                    isNextSet ? 'is-next-set' : ''
+                  } ${isLockedFuture ? 'is-locked' : ''} ${
+                    isLockedPast ? 'is-past-locked' : ''
+                  }`}
                   onClick={() => onToggleSet(k, !checked)}
                 >
-                  <span className="set-tile-num mono">SET {i + 1}</span>
-                  <span className="set-tile-state">{checked ? '✓ Done' : 'Tap'}</span>
+                  <span className="set-tile-num mono">SET {setNum}</span>
+                  <span className="set-tile-state">
+                    {checked ? (isLastDone ? '✓ Undo' : '✓ Done') : isNextSet ? 'Tap' : '🔒 Lock'}
+                  </span>
                 </button>
               );
             })}
@@ -150,6 +193,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             <input
               type="text"
               className="note-input"
+              maxLength={64}
               value={note}
               onChange={(e) => onUpdateNote(e.target.value)}
               placeholder="Log reps / weight (e.g., 14, 12, 11 @ 5kg)..."
@@ -158,8 +202,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
 
           {isLast && (
             <div className="deck-end-actions">
-              <button type="button" className="success-cta" onClick={onLogWorkout}>
-                ✓ Log Workout to Schedule
+              <button
+                type="button"
+                className="success-cta"
+                disabled={!canLogCurrentDeck}
+                onClick={onLogWorkout}
+              >
+                {logBtnLabel}
               </button>
               <button type="button" className="tool-btn" onClick={onResetWorkout}>
                 Reset Deck Sets

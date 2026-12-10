@@ -1,12 +1,16 @@
 import React from 'react';
-import { SoundMode, ThemeMode } from '@/models/types';
+import { computeBmi } from '@/models/streak';
+import { PresetAvatarId, SoundMode, ThemeMode, UserProfile } from '@/models/types';
+import { AvatarBadge } from './AvatarBadge';
 
 interface HeaderProps {
   theme: ThemeMode;
   soundMode: SoundMode;
+  profile: UserProfile;
+  avatarUrls: Record<PresetAvatarId, string | null>;
   onCycleTheme: () => void;
   onCycleSound: () => void;
-  onGoHome: () => void;
+  onOpenProfile: () => void;
 }
 
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -18,23 +22,41 @@ const THEME_LABELS: Record<ThemeMode, string> = {
 export const Header: React.FC<HeaderProps> = ({
   theme,
   soundMode,
+  profile,
+  avatarUrls,
   onCycleTheme,
   onCycleSound,
-  onGoHome,
+  onOpenProfile,
 }) => {
   const soundLabel =
     soundMode === 'voice' ? 'Voice' : soundMode === 'beeps' ? 'Beeps' : 'Muted';
 
+  const bmi = computeBmi(profile.weightKg, profile.heightCm);
+  const metricParts: string[] = [];
+  if (profile.weightKg) metricParts.push(`${profile.weightKg} kg`);
+  if (profile.heightCm) metricParts.push(`${profile.heightCm} cm`);
+  if (bmi) metricParts.push(`BMI ${bmi.value}`);
+
   return (
     <header className="app-header">
       <div className="header-inner">
-        <button type="button" className="brand" onClick={onGoHome} aria-label="Go to Cockpit">
-          <div className="brand-badge">
-            <img src="./icon.svg" alt="Home Gym ACSM Logo" />
-          </div>
+        <button
+          type="button"
+          className="brand header-profile-btn"
+          onClick={onOpenProfile}
+          aria-label={profile.username ? `Edit profile for ${profile.username}` : 'Set up profile'}
+        >
+          <AvatarBadge
+            avatarId={profile.avatarId}
+            customAvatarDataUrl={profile.customAvatarDataUrl}
+            avatarUrls={avatarUrls}
+            size={40}
+          />
           <div className="brand-text">
-            <div className="brand-title">Home Gym ACSM</div>
-            <div className="brand-sub">3&times;/Wk Protocol &bull; 11 Muscle Groups</div>
+            <div className="brand-title">{profile.username || 'Set Up Profile'}</div>
+            <div className="brand-sub mono">
+              {metricParts.length > 0 ? metricParts.join(' • ') : 'Tap to edit profile'}
+            </div>
           </div>
         </button>
 

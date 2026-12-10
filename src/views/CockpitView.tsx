@@ -1,14 +1,27 @@
 import React from 'react';
 import { DECKS } from '@/models/exercises';
-import { ROTATION_SLOTS } from '@/models/rotation';
-import { DeckKey, Exercise, NavTab, RotationSlot, TempoKey } from '@/models/types';
+import { WEEKDAY_LABELS } from '@/models/rotation';
+import {
+  DeckKey,
+  Exercise,
+  NavTab,
+  RotationSlot,
+  StreakStats,
+  TempoKey,
+  WeekdayIndex,
+} from '@/models/types';
 
 interface CockpitViewProps {
+  streakStats: StreakStats;
+  workoutDays: WeekdayIndex[];
+  rotationSlots: RotationSlot[];
   nextSlot: RotationSlot;
   rotationDone: Record<string, boolean>;
   sets: Record<string, boolean>;
   isExDone: (ex?: Exercise) => boolean;
   tempoKey: TempoKey;
+  onOpenProfile: () => void;
+  onQuickCheckIn: () => void;
   onStartDeck: (deck: DeckKey, idx?: number) => void;
   onOpenRest: () => void;
   onOpenPacer: () => void;
@@ -52,18 +65,24 @@ function HaloGauge({
 }
 
 export const CockpitView: React.FC<CockpitViewProps> = ({
+  streakStats,
+  workoutDays,
+  rotationSlots,
   nextSlot,
   rotationDone,
   sets,
   isExDone,
   tempoKey,
+  onOpenProfile,
+  onQuickCheckIn,
   onStartDeck,
   onOpenRest,
   onOpenPacer,
   onNavigate,
 }) => {
-  const doneSessions = ROTATION_SLOTS.filter((s) => rotationDone[s.id]).length;
+  const doneSessions = rotationSlots.filter((s) => rotationDone[s.id]).length;
   const scheduledDeck: DeckKey = nextSlot.type === 'B' ? 'workoutB' : 'workoutA';
+  const daysSummary = workoutDays.map((d) => WEEKDAY_LABELS[d]).join(' · ');
 
   const countDeckSets = (dk: 'workoutA' | 'workoutB') => {
     let total = 0;
@@ -88,6 +107,99 @@ export const CockpitView: React.FC<CockpitViewProps> = ({
 
   return (
     <div className="view-stack">
+      {/* Weekly Streak Card (3 Training Days / Week) */}
+      <section className="card-box weekly-streak-card">
+        <div className="weekly-streak-head">
+          <div className="weekly-streak-title-row">
+            <span className="streak-flame-chip" aria-hidden="true">
+              <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2c.6 3.6-2 5.7-2 8.5 0 1.4 1 2.5 2.4 2.5 1.8 0 2.9-1.7 2.6-3.7 2.4 1.6 4 4.1 4 6.9A7 7 0 0 1 5 16.2C5 11.4 8.2 7 12 2Z" />
+              </svg>
+            </span>
+            <span className="weekly-streak-label">Weekly streak</span>
+          </div>
+
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => onNavigate('schedule')}
+          >
+            Edit Days &rarr;
+          </button>
+        </div>
+
+        <div className="weekly-streak-hero-row">
+          <div>
+            <div className="weekly-streak-big mono">
+              {streakStats.currentWeeklyStreak}{' '}
+              {streakStats.currentWeeklyStreak === 1 ? 'week' : 'weeks'}
+            </div>
+            <div className="weekly-streak-sub mono">
+              {streakStats.weeklyCount}/{streakStats.weeklyTarget} this week &bull; {daysSummary}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={!streakStats.todayDone && !streakStats.isTodayScheduled}
+            className={`checkin-pill ${
+              streakStats.todayDone
+                ? 'is-done'
+                : !streakStats.isTodayScheduled
+                ? 'is-rest-day'
+                : ''
+            }`}
+            onClick={onQuickCheckIn}
+          >
+            {streakStats.todayDone
+              ? '✓ Done Today'
+              : streakStats.isTodayScheduled
+              ? '⚡ Check In'
+              : `Rest · ${streakStats.nextWorkoutDayLabel}`}
+          </button>
+        </div>
+
+        <div className="weekly-rings-row">
+          {streakStats.weekDays.map((d) => (
+            <div
+              key={d.key}
+              className={`weekly-day-col ${d.isToday ? 'is-today' : ''} ${
+                d.isScheduled ? 'is-scheduled' : 'is-rest'
+              }`}
+            >
+              <span className="weekly-day-lbl">{d.label}</span>
+              <span
+                className={`weekly-day-ring ${d.isDone ? 'is-done' : ''} ${
+                  d.isScheduled && !d.isDone ? 'is-target' : ''
+                }`}
+              >
+                {d.isDone ? (
+                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                    <path d="m5 13 4 4L19 7" />
+                  </svg>
+                ) : d.isScheduled ? (
+                  <span className="scheduled-dot" />
+                ) : (
+                  <span className="rest-dash">&ndash;</span>
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="weekly-streak-foot mono">
+          <span>
+            {streakStats.weekGoalMet
+              ? '✓ Weekly goal complete'
+              : `${streakStats.weeklyTarget - streakStats.weeklyCount} left this week`}
+          </span>
+          <span>
+            &uarr; Best: {streakStats.longestWeeklyStreak}{' '}
+            {streakStats.longestWeeklyStreak === 1 ? 'wk' : 'wks'}
+          </span>
+        </div>
+      </section>
+
       {/* Folder-style Cockpit Hero Card */}
       <section className="cockpit-hero">
         <div className="folder-tab-row">
@@ -103,9 +215,7 @@ export const CockpitView: React.FC<CockpitViewProps> = ({
         <div className="cockpit-hero-body">
           <div className="cockpit-hero-head">
             <div>
-              <h1 className="cockpit-title">
-                Workout {nextSlot.type} Session
-              </h1>
+              <h1 className="cockpit-title">Workout {nextSlot.type} Session</h1>
               <p className="cockpit-sub">
                 Start with 5-drill mobility warm-up, then hit {DECKS[scheduledDeck].length} strength movements.
               </p>
@@ -113,36 +223,16 @@ export const CockpitView: React.FC<CockpitViewProps> = ({
           </div>
 
           <div className="halo-row">
-            <HaloGauge
-              value={`${doneSessions}/12`}
-              label="4-Wk Plan"
-              ratio={doneSessions / 12}
-            />
-            <HaloGauge
-              value={`${todayPct}%`}
-              label={`Deck ${nextSlot.type}`}
-              ratio={todayPct / 100}
-            />
-            <HaloGauge
-              value={tempoKey}
-              label="Tempo"
-              ratio={0.78}
-            />
+            <HaloGauge value={`${doneSessions}/12`} label="4-Wk Plan" ratio={doneSessions / 12} />
+            <HaloGauge value={`${todayPct}%`} label={`Deck ${nextSlot.type}`} ratio={todayPct / 100} />
+            <HaloGauge value={tempoKey} label="Tempo" ratio={0.78} />
           </div>
 
           <div className="cockpit-cta-row">
-            <button
-              type="button"
-              className="primary-cta"
-              onClick={() => onStartDeck('warmup', 0)}
-            >
+            <button type="button" className="primary-cta" onClick={() => onStartDeck('warmup', 0)}>
               Start Warm-Up &rarr;
             </button>
-            <button
-              type="button"
-              className="secondary-cta"
-              onClick={() => onStartDeck(scheduledDeck)}
-            >
+            <button type="button" className="secondary-cta" onClick={() => onStartDeck(scheduledDeck)}>
               Jump to Deck {nextSlot.type}
             </button>
           </div>
@@ -208,11 +298,7 @@ export const CockpitView: React.FC<CockpitViewProps> = ({
           </button>
         </div>
 
-        <button
-          type="button"
-          className="warmup-banner"
-          onClick={() => onStartDeck('warmup', 0)}
-        >
+        <button type="button" className="warmup-banner" onClick={() => onStartDeck('warmup', 0)}>
           <div>
             <div className="warmup-banner-title">Dynamic Warm-Up Deck</div>
             <div className="warmup-banner-sub">5 joint-prep &amp; activation drills (~5 min)</div>
@@ -254,16 +340,17 @@ export const CockpitView: React.FC<CockpitViewProps> = ({
                 <path d="M16 2v4M8 2v4M3 10h18" />
               </svg>
             </span>
-            <span className="quick-label">4-Wk Plan</span>
+            <span className="quick-label">Streaks</span>
           </button>
 
-          <button type="button" className="quick-tile" onClick={() => onNavigate('rules')}>
+          <button type="button" className="quick-tile" onClick={onOpenProfile}>
             <span className="quick-icon">
               <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c1.6-3.6 4.4-5 8-5s6.4 1.4 8 5" />
               </svg>
             </span>
-            <span className="quick-label">ACSM Rules</span>
+            <span className="quick-label">Profile</span>
           </button>
         </div>
       </section>

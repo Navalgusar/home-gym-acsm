@@ -1,8 +1,26 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DECKS, SHEET_KEYS } from '@/models/exercises';
-import { ROTATION_SLOTS } from '@/models/rotation';
+import { AVATAR_PRESETS } from '@/models/avatars';
+import { getRotationSlots } from '@/models/rotation';
 import { loadInitialState, safeSet, STORAGE_KEY } from '@/models/storage';
-import { DeckKey, Exercise, PersistedState, SheetKey, SoundMode, ThemeMode } from '@/models/types';
+import {
+  computeStreakStats,
+  isScheduledWorkoutDate,
+  isValidWorkoutDays,
+  toLocalDateKey,
+} from '@/models/streak';
+import {
+  DayActivity,
+  DeckKey,
+  Exercise,
+  PersistedState,
+  PresetAvatarId,
+  SheetKey,
+  SoundMode,
+  ThemeMode,
+  UserProfile,
+  WeekdayIndex,
+} from '@/models/types';
 
 const THEME_META_COLOR: Record<ThemeMode, string> = {
   coral: '#0c0a09',
@@ -18,12 +36,20 @@ export function useWorkoutState() {
     sheet3: null,
     sheet4: null,
   });
+  const [avatarUrls, setAvatarUrls] = useState<Record<PresetAvatarId, string | null>>({
+    avatar1: null,
+    avatar2: null,
+    avatar3: null,
+    avatar4: null,
+    avatar5: null,
+    avatar6: null,
+  });
 
   useEffect(() => {
     safeSet(STORAGE_KEY, state);
   }, [state]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const root = document.documentElement;
     root.classList.remove('theme-coral', 'theme-light', 'theme-monotone', 'dark');
     root.classList.add(`theme-${state.theme}`);
@@ -34,25 +60,6 @@ export function useWorkoutState() {
   }, [state.theme]);
 
   useEffect(() => {
-    if (state.themePreference !== 'system') return;
-
-    const media = window.matchMedia('(prefers-color-scheme: light)');
-    const applySystemTheme = () => {
-      const theme: ThemeMode = media.matches ? 'light' : 'coral';
-      setState((prev) => (prev.themePreference === 'system' ? { ...prev, theme } : prev));
-    };
-
-    if (media.addEventListener) {
-      media.addEventListener('change', applySystemTheme);
-      return () => media.removeEventListener('change', applySystemTheme);
-    }
-
-    media.addListener(applySystemTheme);
-    return () => media.removeListener(applySystemTheme);
-  }, [state.themePreference]);
-
-  // Auto-probe public/sheets/sheet1.webp..sheet4.webp
-  useEffect(() => {
     SHEET_KEYS.forEach((key) => {
       const img = new Image();
       const src = `./sheets/${key}.webp`;
@@ -61,14 +68,46 @@ export function useWorkoutState() {
     });
   }, []);
 
+  useEffect(() => {
+    AVATAR_PRESETS.forEach((preset) => {
+      const webpImg = new Image();
+      const webpSrc = `${preset.assetBase}.webp`;
+      webpImg.onload = () => setAvatarUrls((prev) => ({ ...prev, [preset.id]: webpSrc }));
+      webpImg.onerror = () => {
+        const pngImg = new Image();
+        const pngSrc = `${preset.assetBase}.png`;
+        pngImg.onload = () => setAvatarUrls((prev) => ({ ...prev, [preset.id]: pngSrc }));
+        pngImg.src = pngSrc;
+      };
+      webpImg.src = webpSrc;
+    });
+  }, []);
+
+  const todayKey = toLocalDateKey(new Date());
+
+  const rotationSlots = useMemo(
+    () => getRotationSlots(state.workoutDays),
+    [state.workoutDays]
+  );
+
+  const streakStats = useMemo(
+    () => computeStreakStats(state.activityLog, state.workoutDays),
+    [state.activityLog, state.workoutDays]
+  );
+
+  const pendingSlot = useMemo(
+    () => rotationSlots.find((s) => !state.rotationDone[s.id]) || null,
+    [rotationSlots, state.rotationDone]
+  );
+
   const setTheme = useCallback((theme: ThemeMode) => {
-    setState((prev) => ({ ...prev, theme, themePreference: theme }));
+    setState((prev) => ({ ...prev, theme }));
   }, []);
 
   const cycleTheme = useCallback((): ThemeMode => {
     const order: ThemeMode[] = ['coral', 'light', 'monotone'];
     const next = order[(order.indexOf(state.theme) + 1) % order.length];
-    setState((prev) => ({ ...prev, theme: next, themePreference: next }));
+    setState((prev) => ({ ...prev, theme: next }));
     return next;
   }, [state.theme]);
 
@@ -83,29 +122,155 @@ export function useWorkoutState() {
     return next;
   }, [state.soundMode]);
 
-  const toggleSlotDone = useCallback((slotId: string) => {
-    let becameDone = false;
-    setState((prev) => {
-      becameDone = !prev.rotationDone[slotId];
-      return {
-        ...prev,
-        rotationDone: { ...prev.rotationDone, [slotId]: becameDone },
-      };
-    });
-    return becameDone;
+  const updateProfile = useCallback((patch: Partial<UserProfile>) => {
+    setState((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, ...patch },
+    }));
   }, []);
+
+  const setWorkoutDays = useCallback((days: WeekdayIndex[]): boolean => {
+    if (!isValidWorkoutDays(days)) return false;
+    const sorted = [...days].sort((a, b) => a - b);
+    setState((prev) => ({ ...prev, workoutDays: sorted }));
+    return true;
+  }, []);
+
+  const logActivityForDate = useCallback(
+    (dateKey: string, deck?: DeckKey): boolean => {
+      if (!isScheduledWorkoutDate(dateKey, state.workoutDays)) return false;
+
+      setState((prev) => {
+        if (!isScheduledWorkoutDate(dateKey, prev.workoutDays)) return prev;
+        const existing = prev.activityLog[dateKey];
+        const decks = existing ? [...existing.decks] : [];
+        if (deck && !decks.includes(deck)) decks.push(deck);
+        return {
+          ...prev,
+          activityLog: {
+            ...prev.activityLog,
+            [dateKey]: {
+              date: dateKey,
+              decks,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
+      return true;
+    },
+    [state.workoutDays]
+  );
+
+  const clearActivityLog = useCallback(() => {
+    const snapshot = { ...state.activityLog };
+    setState((prev) => ({
+      ...prev,
+      activityLog: {},
+      lastStreakClaimDate: null,
+    }));
+    return snapshot;
+  }, [state.activityLog]);
+
+  const restoreActivityLog = useCallback((snapshot: Record<string, DayActivity>) => {
+    setState((prev) => ({ ...prev, activityLog: snapshot }));
+  }, []);
+
+  const claimStreakToday = useCallback(() => {
+    setState((prev) => ({ ...prev, lastStreakClaimDate: todayKey }));
+  }, [todayKey]);
+
+  const toggleSlotDone = useCallback(
+    (slotId: string): { changed: boolean; becameDone: boolean } => {
+      const idx = rotationSlots.findIndex((s) => s.id === slotId);
+      if (idx === -1) return { changed: false, becameDone: false };
+
+      const firstIncompleteIdx = rotationSlots.findIndex((s) => !state.rotationDone[s.id]);
+      const nextIdx = firstIncompleteIdx === -1 ? rotationSlots.length : firstIncompleteIdx;
+      const isCurrentlyDone = Boolean(state.rotationDone[slotId]);
+
+      if (!isCurrentlyDone && idx !== nextIdx) return { changed: false, becameDone: false };
+      if (isCurrentlyDone && idx !== nextIdx - 1) return { changed: false, becameDone: false };
+
+      const becameDone = !isCurrentlyDone;
+      setState((prev) => {
+        const prevFirstIncompleteIdx = rotationSlots.findIndex((s) => !prev.rotationDone[s.id]);
+        const prevNextIdx =
+          prevFirstIncompleteIdx === -1 ? rotationSlots.length : prevFirstIncompleteIdx;
+        const prevDone = Boolean(prev.rotationDone[slotId]);
+
+        if (!prevDone && idx !== prevNextIdx) return prev;
+        if (prevDone && idx !== prevNextIdx - 1) return prev;
+
+        const nextRotation = { ...prev.rotationDone };
+        if (becameDone) nextRotation[slotId] = true;
+        else delete nextRotation[slotId];
+
+        return { ...prev, rotationDone: nextRotation };
+      });
+
+      return { changed: true, becameDone };
+    },
+    [rotationSlots, state.rotationDone]
+  );
 
   const logWorkoutToSchedule = useCallback(
     (type: 'A' | 'B') => {
-      const slot = ROTATION_SLOTS.find((s) => s.type === type && !state.rotationDone[s.id]);
-      if (!slot) return null;
-      setState((prev) => ({
-        ...prev,
-        rotationDone: { ...prev.rotationDone, [slot.id]: true },
-      }));
-      return slot;
+      if (!pendingSlot) {
+        return {
+          slot: null,
+          loggedToCalendar: false,
+          reason: 'all_done' as const,
+          expectedSlot: null,
+        };
+      }
+
+      if (pendingSlot.type !== type) {
+        return {
+          slot: null,
+          loggedToCalendar: false,
+          reason: 'wrong_order' as const,
+          expectedSlot: pendingSlot,
+        };
+      }
+
+      const deck: DeckKey = type === 'B' ? 'workoutB' : 'workoutA';
+      const canLogToday = isScheduledWorkoutDate(todayKey, state.workoutDays);
+
+      setState((prev) => {
+        const currentPending = rotationSlots.find((s) => !prev.rotationDone[s.id]);
+        if (!currentPending || currentPending.type !== type) return prev;
+
+        const nextRotation = { ...prev.rotationDone, [currentPending.id]: true };
+
+        if (!isScheduledWorkoutDate(todayKey, prev.workoutDays)) {
+          return { ...prev, rotationDone: nextRotation };
+        }
+
+        const existingDay = prev.activityLog[todayKey];
+        const decks = existingDay ? [...existingDay.decks] : [];
+        if (!decks.includes(deck)) decks.push(deck);
+        return {
+          ...prev,
+          rotationDone: nextRotation,
+          activityLog: {
+            ...prev.activityLog,
+            [todayKey]: {
+              date: todayKey,
+              decks,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
+      return {
+        slot: pendingSlot,
+        loggedToCalendar: canLogToday,
+        reason: 'ok' as const,
+        expectedSlot: pendingSlot,
+      };
     },
-    [state.rotationDone]
+    [pendingSlot, rotationSlots, state.workoutDays, todayKey]
   );
 
   const resetSchedule = useCallback(() => {
@@ -131,12 +296,36 @@ export function useWorkoutState() {
     }));
   }, []);
 
-  const toggleSet = useCallback((setKey: string, checked?: boolean) => {
-    setState((prev) => ({
-      ...prev,
-      sets: { ...prev.sets, [setKey]: checked !== undefined ? checked : !prev.sets[setKey] },
-    }));
-  }, []);
+  const toggleSet = useCallback(
+    (setKey: string, checked?: boolean): boolean => {
+      const match = /^(.+)-s(\d+)$/.exec(setKey);
+      if (!match) return false;
+
+      const exId = match[1];
+      const setNum = Number(match[2]);
+      const current = Boolean(state.sets[setKey]);
+      const target = checked !== undefined ? checked : !current;
+
+      if (target === current) return false;
+      if (target && setNum > 1 && !state.sets[`${exId}-s${setNum - 1}`]) return false;
+      if (!target && state.sets[`${exId}-s${setNum + 1}`]) return false;
+
+      setState((prev) => {
+        const prevCurrent = Boolean(prev.sets[setKey]);
+        if (target === prevCurrent) return prev;
+        if (target && setNum > 1 && !prev.sets[`${exId}-s${setNum - 1}`]) return prev;
+        if (!target && prev.sets[`${exId}-s${setNum + 1}`]) return prev;
+
+        const nextSets = { ...prev.sets };
+        if (target) nextSets[setKey] = true;
+        else delete nextSets[setKey];
+        return { ...prev, sets: nextSets };
+      });
+
+      return true;
+    },
+    [state.sets]
+  );
 
   const markNextSetDone = useCallback((ex: Exercise) => {
     const setCount = ex.sets;
@@ -193,17 +382,28 @@ export function useWorkoutState() {
     [state.sets]
   );
 
-  const nextSlot = ROTATION_SLOTS.find((s) => !state.rotationDone[s.id]) || ROTATION_SLOTS[0];
+  const nextSlot = pendingSlot || rotationSlots[0];
 
   return {
     state,
     sheetUrls,
+    avatarUrls,
+    todayKey,
+    rotationSlots,
+    streakStats,
     nextSlot,
+    pendingSlot,
     isExDone,
     setTheme,
     cycleTheme,
     setSoundMode,
     cycleSoundMode,
+    updateProfile,
+    setWorkoutDays,
+    logActivityForDate,
+    clearActivityLog,
+    restoreActivityLog,
+    claimStreakToday,
     toggleSlotDone,
     logWorkoutToSchedule,
     resetSchedule,

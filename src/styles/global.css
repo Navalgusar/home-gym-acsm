@@ -1184,6 +1184,41 @@ a {
   color: var(--success-ink);
 }
 
+/* Sequential Lock States (Sets & 4-Week Rotation) */
+.set-tile.is-next-set {
+  border-color: var(--accent);
+}
+
+.set-tile.is-locked,
+.slot-btn.is-locked {
+  opacity: 0.42;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.set-tile.is-locked:hover,
+.slot-btn.is-locked:hover {
+  border-color: var(--border-color);
+}
+
+.set-tile.is-past-locked,
+.slot-btn.is-past-locked {
+  cursor: default;
+  opacity: 0.92;
+}
+
+.success-cta:disabled {
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-color);
+  cursor: not-allowed;
+  opacity: 0.78;
+}
+
+.success-cta:disabled:active {
+  transform: none;
+}
+
 .schedule-footer {
   display: flex;
   align-items: center;
@@ -1626,4 +1661,781 @@ a {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* =========================================================================
+   11. LOCAL PROFILE, AVATARS, WEEKLY STREAK, REAL-WORLD CALENDAR & MODAL
+   ========================================================================= */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.avatar-badge {
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1.5px solid var(--border-color);
+  background-color: var(--bg-elevated);
+}
+
+.avatar-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hdr-avatar-btn {
+  padding: 2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-color);
+  background-color: var(--bg-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.hdr-avatar-btn:hover { border-color: var(--accent); }
+.hdr-avatar-btn:active { transform: scale(0.95); }
+
+/* Profile Strip on Cockpit */
+.profile-strip {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.profile-strip-text { min-width: 0; }
+
+.profile-strip-name {
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-strip-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.profile-edit-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+
+/* Profile Modal */
+.profile-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+}
+
+.profile-preview-info { min-width: 0; }
+.profile-preview-name { font-size: 16px; font-weight: 800; }
+.profile-preview-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.field-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.avatar-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.avatar-pick-btn {
+  padding: 10px 6px;
+  border-radius: 14px;
+  background-color: var(--bg-elevated);
+  border: 1.5px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.avatar-pick-btn.is-selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.avatar-pick-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.avatar-pick-btn.is-selected .avatar-pick-label {
+  color: var(--accent);
+}
+
+/* Weekly Streak Card (Cockpit) */
+.weekly-streak-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.weekly-streak-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.weekly-streak-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.streak-flame-chip {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.weekly-streak-label {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.weekly-streak-hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.weekly-streak-big {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.checkin-pill {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 800;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.checkin-pill.is-done {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success);
+}
+
+.checkin-pill:active { transform: scale(0.97); }
+
+.checkin-pill.is-rest-day,
+.checkin-pill:disabled {
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-color);
+  cursor: not-allowed;
+  opacity: 0.82;
+}
+
+.checkin-pill:disabled:active {
+  transform: none;
+}
+
+.weekly-rings-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.weekly-day-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.weekly-day-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.weekly-day-col.is-today .weekly-day-lbl {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.weekly-day-ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--border-color);
+  background-color: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.weekly-day-ring.is-done {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.weekly-streak-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* Real-World Monthly Calendar (Schedule Tab) */
+.calendar-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cal-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.streak-top-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.streak-dual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.streak-stat-box {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.streak-stat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.streak-stat-icon.is-current {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.streak-stat-icon.is-best {
+  background-color: var(--success-soft);
+  color: var(--success);
+}
+
+.streak-stat-lbl {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.streak-stat-val {
+  font-size: 15px;
+  font-weight: 800;
+  margin-top: 1px;
+}
+
+.cal-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cal-nav-title {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cal-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-nav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  font-size: 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-nav-btn:hover { border-color: var(--accent); }
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 6px;
+}
+
+.cal-head-cell {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding-bottom: 4px;
+}
+
+.cal-cell {
+  position: relative;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: default;
+  user-select: none;
+}
+
+.cal-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cal-footer-row .cal-hint {
+  text-align: left;
+  flex: 1;
+}
+
+.cal-cell.is-future {
+  color: var(--text-secondary);
+  opacity: 0.42;
+  cursor: default;
+}
+
+.cal-day-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+/* Connected streak pill bars across adjacent completed days */
+.cal-role-single .cal-day-circle {
+  background-color: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+}
+
+.cal-role-start::before,
+.cal-role-mid::before,
+.cal-role-end::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background-color: var(--accent-soft);
+  z-index: 1;
+}
+
+.cal-role-start::before { left: 50%; right: 0; }
+.cal-role-mid::before { left: 0; right: 0; }
+.cal-role-end::before { left: 0; right: 50%; }
+
+.cal-role-start .cal-day-circle,
+.cal-role-end .cal-day-circle {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.cal-role-mid .cal-day-circle {
+  color: var(--accent);
+}
+
+.cal-today-dot {
+  position: absolute;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--text-primary);
+  z-index: 3;
+}
+
+.cal-hint {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Streak Celebration Modal */
+.streak-modal-card {
+  text-align: center;
+  align-items: center;
+  padding: 26px 20px 20px;
+}
+
+.streak-burst-stage {
+  position: relative;
+  width: 160px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border-radius: 20px;
+}
+
+.streak-medallion {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background-color: var(--bg-elevated);
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--orb-glow);
+}
+
+.confetti-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.confetti-dot.c1 { top: 14px; left: 22px; background: var(--accent); transform: rotate(24deg); }
+.confetti-dot.c2 { top: 20px; right: 26px; background: var(--warning); transform: rotate(-18deg); }
+.confetti-dot.c3 { bottom: 22px; left: 16px; background: var(--success); border-radius: 50%; }
+.confetti-dot.c4 { bottom: 16px; right: 20px; background: var(--accent); transform: rotate(45deg); }
+.confetti-dot.c5 { top: 52px; left: 6px; background: var(--warning); width: 6px; height: 12px; }
+.confetti-dot.c6 { top: 46px; right: 10px; background: var(--success); width: 6px; height: 12px; transform: rotate(30deg); }
+
+.streak-modal-copy h2 {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.streak-modal-copy p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+.streak-modal-week {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 8px 0;
+}
+
+.streak-mini-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.streak-mini-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.streak-mini-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.streak-mini-dot.is-done {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.streak-mini-dot.is-today:not(.is-done) {
+  border: 1.5px solid var(--accent);
+  color: var(--text-primary);
+}
+
+.streak-claim-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  background-color: var(--text-primary);
+  color: var(--bg-page);
+  font-size: 14px;
+  font-weight: 800;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.streak-claim-btn:active { transform: scale(0.98); }
+
+/* =========================================================================
+   12. HEADER PROFILE, WEEKLY STREAK INDICATORS & 3-DAY WORKOUT PICKER
+   ========================================================================= */
+.header-profile-btn {
+  padding: 2px 6px 2px 2px;
+  border-radius: 14px;
+  transition: opacity 0.15s ease;
+}
+
+.header-profile-btn:hover { opacity: 0.88; }
+
+.weekly-streak-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.weekly-day-col.is-rest .weekly-day-lbl {
+  opacity: 0.6;
+}
+
+.weekly-day-ring.is-target {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.scheduled-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent);
+}
+
+.rest-dash {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  opacity: 0.45;
+}
+
+/* Monthly Calendar Scheduled vs Completed Day States */
+.cal-cell.is-done .cal-day-circle {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.cal-cell.is-scheduled .cal-day-circle {
+  border: 1.5px dashed var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.streak-mini-dot.is-scheduled {
+  border: 1.5px dashed var(--accent);
+  color: var(--accent);
+}
+
+/* 3-Day Training Schedule Picker */
+.days-picker-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.days-picker-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.days-picker-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.days-picker-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.days-count-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.days-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.day-pick-btn {
+  min-height: 54px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  background-color: var(--bg-elevated);
+  border: 1.5px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.day-pick-name {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.day-pick-tag {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+
+.day-pick-btn.is-selected {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.day-pick-btn.is-selected .day-pick-tag {
+  color: var(--accent-ink);
+  opacity: 0.9;
+}
+
+.day-pick-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.day-pick-btn.is-rest-locked {
+  border-style: dashed;
+}
+
+.days-picker-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
 }

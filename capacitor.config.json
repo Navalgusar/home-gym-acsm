@@ -1,0 +1,13 @@
+{
+  "appId": "com.homegym.acsm",
+  "appName": "Home Gym ACSM",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "backgroundColor": "#e5dfd3",
+      "style": "LIGHT"
+    }
+  }
+}

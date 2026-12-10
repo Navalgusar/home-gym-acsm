@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  
+  <rect width="1024" height="1024" rx="220" fill="#0c0a09" />
+  
+  
+  <circle cx="512" cy="512" r="360" fill="none" stroke="#da6556" stroke-width="28" stroke-opacity="0.25" />
+  
+  
+  <g fill="#da6556">
+    
+    <rect x="210" y="372" width="44" height="280" rx="16" />
+    <rect x="272" y="332" width="56" height="360" rx="20" />
+    
+    <rect x="328" y="488" width="368" height="48" rx="12" />
+    
+    <rect x="696" y="332" width="56" height="360" rx="20" />
+    <rect x="770" y="372" width="44" height="280" rx="16" />
+  </g>
+
+  
+  <text x="512" y="795" text-anchor="middle" fill="#f5f5f4" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="96" letter-spacing="8">A/B</text>
+</svg>

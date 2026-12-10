@@ -23,17 +23,6 @@ interface ExerciseCardProps {
   onResetWorkout: () => void;
 }
 
-function getBrowserVideoUrl(url: string) {
-  const videoUrl = new URL(url);
-  const videoId = videoUrl.searchParams.get('v');
-
-  if (videoUrl.hostname === 'www.youtube.com' && videoUrl.pathname === '/watch' && videoId) {
-    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`;
-  }
-
-  return url;
-}
-
 export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   exercise,
   index,
@@ -121,7 +110,12 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             <h2 className="ex-title">{exercise.title}</h2>
             <div className="ex-target mono">{exercise.target}</div>
           </div>
-          <a href={getBrowserVideoUrl(exercise.url)} target="_blank" rel="noopener noreferrer" className="yt-btn">
+          <a
+            href={exercise.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="yt-btn"
+          >
             <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
               <path d="M8 5v14l11-7z" />
             </svg>

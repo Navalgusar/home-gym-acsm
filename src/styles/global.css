@@ -3,6 +3,7 @@
    ========================================================================= */
 :root,
 html.theme-coral {
+  color-scheme: dark;
   --bg-page: #0c0a09;
   --bg-header: rgba(12, 10, 9, 0.76);
   --bg-card: #161412;
@@ -32,6 +33,7 @@ html.theme-coral {
 
 /* Exact Warm Sand Light Tokens */
 html.theme-light {
+  color-scheme: light;
   --bg-page: #e5dfd3;
   --bg-header: rgba(229, 223, 211, 0.78);
   --bg-card: #f2ede4;
@@ -57,6 +59,7 @@ html.theme-light {
 
 /* Monotone Noir */
 html.theme-monotone {
+  color-scheme: dark;
   --bg-page: #09090b;
   --bg-header: rgba(9, 9, 11, 0.76);
   --bg-card: #141417;
@@ -1822,6 +1825,42 @@ a {
   color: var(--accent);
 }
 
+.profile-delete-trigger {
+  align-self: center;
+  padding: 8px 12px;
+  color: var(--warning);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.profile-delete-confirm {
+  padding: 12px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.profile-delete-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.delete-account-btn {
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 12px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
 /* Weekly Streak Card (Cockpit) */
 .weekly-streak-card {
   padding: 16px 18px;
@@ -2285,6 +2324,79 @@ a {
 }
 
 .streak-claim-btn:active { transform: scale(0.98); }
+
+/* =========================================================================
+   13. INTERACTIVE FEATURE TOUR OVERLAY
+   ========================================================================= */
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: auto;
+}
+
+.tour-backdrop-fallback {
+  position: fixed;
+  inset: 0;
+  background-color: var(--modal-backdrop);
+}
+
+.tour-spotlight {
+  position: fixed;
+  border-radius: 18px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72), 0 0 24px rgba(218, 101, 86, 0.35);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.tour-card {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 440px;
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--accent);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 92;
+}
+
+.tour-card.is-top {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+}
+
+.tour-card.is-bottom {
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.tour-title {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tour-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.tour-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.tour-actions button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
 
 /* =========================================================================
    12. HEADER PROFILE, WEEKLY STREAK INDICATORS & 3-DAY WORKOUT PICKER

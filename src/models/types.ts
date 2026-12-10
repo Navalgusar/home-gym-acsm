@@ -106,4 +106,5 @@ export interface PersistedState {
   profile: UserProfile;
   activityLog: Record<string, DayActivity>;
   lastStreakClaimDate: string | null;
+  hasCompletedOnboarding: boolean;
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DECKS, SHEET_KEYS } from '@/models/exercises';
 import { AVATAR_PRESETS } from '@/models/avatars';
 import { getRotationSlots } from '@/models/rotation';
-import { loadInitialState, safeSet, STORAGE_KEY } from '@/models/storage';
+import { clearSavedState, loadInitialState, safeSet, STORAGE_KEY } from '@/models/storage';
 import {
   computeStreakStats,
   isScheduledWorkoutDate,
@@ -127,6 +127,15 @@ export function useWorkoutState() {
       ...prev,
       profile: { ...prev.profile, ...patch },
     }));
+  }, []);
+
+  const setOnboardingCompleted = useCallback((done: boolean) => {
+    setState((prev) => ({ ...prev, hasCompletedOnboarding: done }));
+  }, []);
+
+  const deleteAccount = useCallback(() => {
+    clearSavedState();
+    setState(loadInitialState());
   }, []);
 
   const setWorkoutDays = useCallback((days: WeekdayIndex[]): boolean => {
@@ -399,6 +408,8 @@ export function useWorkoutState() {
     setSoundMode,
     cycleSoundMode,
     updateProfile,
+    setOnboardingCompleted,
+    deleteAccount,
     setWorkoutDays,
     logActivityForDate,
     clearActivityLog,

@@ -6,6 +6,7 @@ interface RulesViewProps {
   soundMode: SoundMode;
   onSelectTheme: (theme: ThemeMode) => void;
   onSelectSound: (mode: SoundMode) => void;
+  onReplayTour?: () => void;
 }
 
 const RULES = [
@@ -36,6 +37,7 @@ export const RulesView: React.FC<RulesViewProps> = ({
   soundMode,
   onSelectTheme,
   onSelectSound,
+  onReplayTour,
 }) => {
   return (
     <div className="view-stack">
@@ -85,6 +87,17 @@ export const RulesView: React.FC<RulesViewProps> = ({
             </button>
           ))}
         </div>
+
+        {onReplayTour && (
+          <button
+            type="button"
+            className="secondary-cta"
+            style={{ marginTop: 12, width: '100%' }}
+            onClick={onReplayTour}
+          >
+            Replay App Walkthrough
+          </button>
+        )}
       </section>
 
       <div className="rules-grid">

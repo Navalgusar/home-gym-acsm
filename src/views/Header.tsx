@@ -60,7 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </button>
 
-        <div className="header-actions">
+        <div className="header-actions" data-tour="header-controls">
           <button
             type="button"
             className="hdr-btn"

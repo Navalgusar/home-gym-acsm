@@ -64,7 +64,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onSelectTab }) 
 
   return (
     <nav className="bottom-nav-shell" aria-label="Main Navigation">
-      <div className="bottom-nav-container">
+      <div className="bottom-nav-container" data-tour="bottom-nav">
         <div className="bottom-nav-svg-clip" aria-hidden="true">
           <svg
             className="bottom-nav-svg"

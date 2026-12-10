@@ -26,6 +26,15 @@ export function safeSet<T>(key: string, val: T): void {
   }
 }
 
+export function clearSavedState(): void {
+  memStore.delete(STORAGE_KEY);
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // The in-memory state is still cleared when storage is unavailable
+  }
+}
+
 function normalizeTheme(raw: unknown): ThemeMode {
   if (raw === 'light' || raw === 'monotone' || raw === 'coral') return raw;
   return 'coral';
@@ -90,6 +99,12 @@ function normalizeSequentialRotation(raw: unknown): Record<string, boolean> {
 
 export function loadInitialState(): PersistedState {
   const saved = safeGet<Partial<PersistedState>>(STORAGE_KEY, {});
+  const hasExistingData = Boolean(
+    saved.profile?.username ||
+      (saved.activityLog && Object.keys(saved.activityLog).length > 0) ||
+      (saved.rotationDone && Object.keys(saved.rotationDone).length > 0)
+  );
+
   return {
     theme: normalizeTheme(saved.theme),
     soundMode:
@@ -112,5 +127,9 @@ export function loadInitialState(): PersistedState {
       saved.activityLog && typeof saved.activityLog === 'object' ? saved.activityLog : {},
     lastStreakClaimDate:
       typeof saved.lastStreakClaimDate === 'string' ? saved.lastStreakClaimDate : null,
+    hasCompletedOnboarding:
+      typeof saved.hasCompletedOnboarding === 'boolean'
+        ? saved.hasCompletedOnboarding
+        : hasExistingData,
   };
 }

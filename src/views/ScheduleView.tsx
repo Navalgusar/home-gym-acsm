@@ -98,7 +98,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   return (
     <div className="view-stack">
       {/* Real-World Monthly Calendar & Weekly Streaks */}
-      <section className="card-box calendar-card">
+      <section className="card-box calendar-card" data-tour="schedule-calendar">
         <div className="cal-top-bar">
           <div>
             <h1 className="view-title" style={{ fontSize: 20 }}>

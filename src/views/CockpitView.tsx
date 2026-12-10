@@ -108,7 +108,7 @@ export const CockpitView: React.FC<CockpitViewProps> = ({
   return (
     <div className="view-stack">
       {/* Weekly Streak Card (3 Training Days / Week) */}
-      <section className="card-box weekly-streak-card">
+      <section className="card-box weekly-streak-card" data-tour="weekly-streak">
         <div className="weekly-streak-head">
           <div className="weekly-streak-title-row">
             <span className="streak-flame-chip" aria-hidden="true">
@@ -201,7 +201,7 @@ export const CockpitView: React.FC<CockpitViewProps> = ({
       </section>
 
       {/* Folder-style Cockpit Hero Card */}
-      <section className="cockpit-hero">
+      <section className="cockpit-hero" data-tour="today-protocol">
         <div className="folder-tab-row">
           <div className="folder-tab-active">
             <span className="folder-dot" />
@@ -312,7 +312,7 @@ export const CockpitView: React.FC<CockpitViewProps> = ({
         <div className="section-head">
           <h2 className="section-label">Quick Tools</h2>
         </div>
-        <div className="quick-tools-grid">
+        <div className="quick-tools-grid" data-tour="quick-tools">
           <button type="button" className="quick-tile" onClick={onOpenRest}>
             <span className="quick-icon">
               <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">

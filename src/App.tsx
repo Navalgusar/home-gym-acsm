@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DECKS } from '@/models/exercises';
 import { WEEKDAY_LABELS } from '@/models/rotation';
-import { DeckKey, NavTab, SoundMode, ThemeMode, WeekdayIndex } from '@/models/types';
+import { DeckKey, NavTab, SoundMode, ThemeMode, UserProfile, WeekdayIndex } from '@/models/types';
 import { useWorkoutState } from '@/controllers/useWorkoutState';
 import { useAudioEngine } from '@/controllers/useAudioEngine';
 import { useRestTimer } from '@/controllers/useRestTimer';
@@ -17,6 +17,8 @@ import { RestTimerModal } from '@/views/RestTimerModal';
 import { TempoPacerModal } from '@/views/TempoPacerModal';
 import { ProfileModal } from '@/views/ProfileModal';
 import { StreakModal } from '@/views/StreakModal';
+import { OnboardingWizard } from '@/views/OnboardingWizard';
+import { AppTourOverlay } from '@/views/AppTourOverlay';
 
 interface ToastState {
   msg: string;
@@ -43,6 +45,9 @@ export const App: React.FC = () => {
   const audio = useAudioEngine(state.soundMode);
 
   const [activeTab, setActiveTab] = useState<NavTab>('cockpit');
+  const [onboardingPhase, setOnboardingPhase] = useState<'none' | 'setup' | 'tour'>(() =>
+    state.hasCompletedOnboarding ? 'none' : 'setup'
+  );
   const [profileOpen, setProfileOpen] = useState(false);
   const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [slideDir, setSlideDir] = useState<'next' | 'prev' | ''>('');
@@ -106,6 +111,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (onboardingPhase !== 'none') return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === 'Escape') {
@@ -130,7 +136,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, profileOpen, streakModalOpen, tempoPacer, restTimer, workout, goNext, goPrev]);
+  }, [activeTab, onboardingPhase, profileOpen, streakModalOpen, tempoPacer, restTimer, workout, goNext, goPrev]);
 
   const handleStartDeck = useCallback(
     (deck: DeckKey, idx?: number) => {
@@ -141,6 +147,30 @@ export const App: React.FC = () => {
     },
     [workout]
   );
+
+  const handleSaveOnboardingProfile = useCallback(
+    (profilePatch: Partial<UserProfile>) => {
+      workout.updateProfile(profilePatch);
+    },
+    [workout]
+  );
+
+  const handleCompleteSetup = useCallback(
+    (days: WeekdayIndex[]) => {
+      if (!workout.setWorkoutDays(days)) return;
+      audio.playChime();
+      setActiveTab('cockpit');
+      setOnboardingPhase('tour');
+    },
+    [workout, audio]
+  );
+
+  const handleFinishTour = useCallback(() => {
+    workout.setOnboardingCompleted(true);
+    setOnboardingPhase('none');
+    setActiveTab('cockpit');
+    showToast('You are all set! Tap Start Warm-Up when ready.');
+  }, [workout, showToast]);
 
   const handleThemeChange = useCallback(
     (mode: ThemeMode) => {
@@ -332,6 +362,7 @@ export const App: React.FC = () => {
 
             <section
               id="swipeStage"
+              data-tour="workout-player"
               aria-live="polite"
               onTouchStart={(e) => {
                 if (e.touches.length !== 1) return;
@@ -472,6 +503,7 @@ export const App: React.FC = () => {
             soundMode={state.soundMode}
             onSelectTheme={handleThemeChange}
             onSelectSound={handleSoundChange}
+            onReplayTour={() => setOnboardingPhase('tour')}
           />
         )}
       </main>
@@ -533,6 +565,12 @@ export const App: React.FC = () => {
           workout.updateProfile(patch);
           showToast('Profile saved');
         }}
+        onDeleteAccount={() => {
+          workout.deleteAccount();
+          setProfileOpen(false);
+          setActiveTab('cockpit');
+          setOnboardingPhase('setup');
+        }}
         onClose={() => setProfileOpen(false)}
       />
 
@@ -577,6 +615,20 @@ export const App: React.FC = () => {
         onSelectPreset={restTimer.selectPreset}
         onAdjust={restTimer.adjustTime}
         onCloseModal={restTimer.closeModal}
+      />
+
+      <OnboardingWizard
+        isOpen={onboardingPhase === 'setup'}
+        initialProfile={state.profile}
+        avatarUrls={avatarUrls}
+        onSaveProfile={handleSaveOnboardingProfile}
+        onCompleteSetup={handleCompleteSetup}
+      />
+
+      <AppTourOverlay
+        isOpen={onboardingPhase === 'tour'}
+        onSwitchTab={setActiveTab}
+        onFinish={handleFinishTour}
       />
     </>
   );

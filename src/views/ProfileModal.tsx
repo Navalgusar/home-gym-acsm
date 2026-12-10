@@ -9,6 +9,7 @@ interface ProfileModalProps {
   profile: UserProfile;
   avatarUrls: Record<PresetAvatarId, string | null>;
   onSave: (patch: Partial<UserProfile>) => void;
+  onDeleteAccount: () => void;
   onClose: () => void;
 }
 
@@ -35,27 +36,34 @@ function resizeImageToDataUrl(file: File, maxSize = 256): Promise<string> {
   });
 }
 
+function normalizeNonNegativeInput(value: string): string {
+  return Number(value) < 0 ? '' : value;
+}
+
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   isOpen,
   profile,
   avatarUrls,
   onSave,
+  onDeleteAccount,
   onClose,
 }) => {
   const [username, setUsername] = useState(profile.username);
-  const [weightKg, setWeightKg] = useState(profile.weightKg);
-  const [heightCm, setHeightCm] = useState(profile.heightCm);
+  const [weightKg, setWeightKg] = useState(() => normalizeNonNegativeInput(profile.weightKg));
+  const [heightCm, setHeightCm] = useState(() => normalizeNonNegativeInput(profile.heightCm));
   const [avatarId, setAvatarId] = useState<AvatarId>(profile.avatarId);
   const [customUrl, setCustomUrl] = useState<string | undefined>(profile.customAvatarDataUrl);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setUsername(profile.username);
-    setWeightKg(profile.weightKg);
-    setHeightCm(profile.heightCm);
+    setWeightKg(normalizeNonNegativeInput(profile.weightKg));
+    setHeightCm(normalizeNonNegativeInput(profile.heightCm));
     setAvatarId(profile.avatarId);
     setCustomUrl(profile.customAvatarDataUrl);
+    setConfirmDelete(false);
   }, [isOpen, profile]);
 
   if (!isOpen) return null;
@@ -204,7 +212,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               max="300"
               className="note-input mono"
               value={weightKg}
-              onChange={(e) => setWeightKg(e.target.value)}
+              onChange={(e) => setWeightKg(normalizeNonNegativeInput(e.target.value))}
               placeholder="65"
             />
           </div>
@@ -222,7 +230,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               max="250"
               className="note-input mono"
               value={heightCm}
-              onChange={(e) => setHeightCm(e.target.value)}
+              onChange={(e) => setHeightCm(normalizeNonNegativeInput(e.target.value))}
               placeholder="172"
             />
           </div>
@@ -231,6 +239,34 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         <button type="submit" className="primary-cta" style={{ width: '100%' }}>
           Save Profile
         </button>
+
+        {confirmDelete ? (
+          <div className="profile-delete-confirm" role="alert">
+            <p>
+              Delete your profile and all locally saved workout data? This cannot be undone.
+            </p>
+            <div className="profile-delete-actions">
+              <button
+                type="button"
+                className="secondary-cta"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Keep Account
+              </button>
+              <button type="button" className="delete-account-btn" onClick={onDeleteAccount}>
+                Delete Everything
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="profile-delete-trigger"
+            onClick={() => setConfirmDelete(true)}
+          >
+            Delete Account
+          </button>
+        )}
       </form>
     </div>
   );

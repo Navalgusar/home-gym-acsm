@@ -4,59 +4,57 @@ import { SoundMode, ThemeMode } from '@/models/types';
 interface HeaderProps {
   theme: ThemeMode;
   soundMode: SoundMode;
-  onOpenRules: () => void;
-  onToggleTheme: () => void;
+  onCycleTheme: () => void;
   onCycleSound: () => void;
+  onGoHome: () => void;
 }
+
+const THEME_LABELS: Record<ThemeMode, string> = {
+  coral: 'Coral',
+  light: 'Light',
+  monotone: 'Mono',
+};
 
 export const Header: React.FC<HeaderProps> = ({
   theme,
   soundMode,
-  onOpenRules,
-  onToggleTheme,
+  onCycleTheme,
   onCycleSound,
+  onGoHome,
 }) => {
-  const isDark = theme === 'dark';
   const soundLabel =
-    soundMode === 'voice' ? 'Voice + Beeps' : soundMode === 'beeps' ? 'Beeps Only' : 'Muted';
+    soundMode === 'voice' ? 'Voice' : soundMode === 'beeps' ? 'Beeps' : 'Muted';
 
   return (
     <header className="app-header">
       <div className="header-inner">
-        <div className="brand">
+        <button type="button" className="brand" onClick={onGoHome} aria-label="Go to Cockpit">
           <div className="brand-badge">
-            <img src="./icon.svg" alt="" />
+            <img src="./icon.svg" alt="Home Gym ACSM Logo" />
           </div>
           <div className="brand-text">
-            <div className="brand-title">Home Gym ACSM Protocol</div>
-            <div className="brand-sub">3&times;/Wk Full-Body &bull; 11 Muscle Groups</div>
+            <div className="brand-title">Home Gym ACSM</div>
+            <div className="brand-sub">3&times;/Wk Protocol &bull; 11 Muscle Groups</div>
           </div>
-        </div>
+        </button>
 
         <div className="header-actions">
-          <button type="button" className="hdr-btn" onClick={onOpenRules} aria-label="Open ACSM Rules">
-            <svg fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 16v-4M12 8h.01" />
-            </svg>
-            <span>Rules</span>
+          <button
+            type="button"
+            className="hdr-btn"
+            onClick={onCycleTheme}
+            aria-label={`Switch theme, current: ${THEME_LABELS[theme]}`}
+          >
+            <span className={`theme-dot theme-dot-${theme}`} />
+            <span>{THEME_LABELS[theme]}</span>
           </button>
 
-          <button type="button" className="hdr-btn" onClick={onToggleTheme} aria-label="Toggle Night or Light Mode">
-            {isDark ? (
-              <svg fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="5" />
-                <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-              </svg>
-            ) : (
-              <svg fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              </svg>
-            )}
-            <span>{isDark ? 'Light' : 'Night'}</span>
-          </button>
-
-          <button type="button" className="hdr-btn" onClick={onCycleSound} aria-label="Toggle Sound Mode">
+          <button
+            type="button"
+            className="hdr-btn"
+            onClick={onCycleSound}
+            aria-label={`Audio mode: ${soundLabel}`}
+          >
             {soundMode === 'muted' ? (
               <svg fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />

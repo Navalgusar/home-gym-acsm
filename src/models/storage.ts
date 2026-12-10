@@ -1,5 +1,5 @@
 import { DECKS } from './exercises';
-import { PersistedState } from './types';
+import { PersistedState, ThemeMode, ThemePreference } from './types';
 
 export const STORAGE_KEY = 'acsm_home_gym_v1';
 const memStore = new Map<string, unknown>();
@@ -23,10 +23,26 @@ export function safeSet<T>(key: string, val: T): void {
   }
 }
 
+function isThemeMode(raw: unknown): raw is ThemeMode {
+  return raw === 'light' || raw === 'monotone' || raw === 'coral';
+}
+
+function normalizeThemePreference(raw: unknown, legacyTheme: unknown): ThemePreference {
+  if (raw === 'system' || isThemeMode(raw)) return raw;
+  if (isThemeMode(legacyTheme)) return legacyTheme;
+  return 'system';
+}
+
+function getSystemTheme(): ThemeMode {
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'coral';
+}
+
 export function loadInitialState(): PersistedState {
   const saved = safeGet<Partial<PersistedState>>(STORAGE_KEY, {});
+  const themePreference = normalizeThemePreference(saved.themePreference, saved.theme);
   return {
-    theme: saved.theme === 'dark' ? 'dark' : 'light',
+    theme: themePreference === 'system' ? getSystemTheme() : themePreference,
+    themePreference,
     soundMode:
       saved.soundMode === 'voice' || saved.soundMode === 'beeps' || saved.soundMode === 'muted'
         ? saved.soundMode

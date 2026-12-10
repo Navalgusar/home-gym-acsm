@@ -80,10 +80,19 @@ export function useRestTimer({
     });
   }, []);
 
+  const startBackground = useCallback(
+    (exId?: string) => {
+      if (exId) setContextExId(exId);
+      setSecondsLeft(duration);
+      unlockAudio();
+      setIsRunning(true);
+    },
+    [duration, unlockAudio]
+  );
+
   const openAndStart = useCallback(
     (exId?: string) => {
       if (exId) setContextExId(exId);
-      setIsRunning(false);
       setSecondsLeft(duration);
       setIsOpen(true);
       unlockAudio();
@@ -99,7 +108,6 @@ export function useRestTimer({
 
   const closeModal = useCallback(() => setIsOpen(false), []);
 
-  // Compute Up-Next exercise dynamically
   let upNextEx = MAIN_EXERCISES[0];
   if (contextExId) {
     const i = MAIN_EXERCISES.findIndex((e) => e.id === contextExId);
@@ -120,6 +128,7 @@ export function useRestTimer({
     reset,
     selectPreset,
     adjustTime,
+    startBackground,
     openAndStart,
     openModal,
     closeModal,

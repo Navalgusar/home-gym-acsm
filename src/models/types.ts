@@ -1,6 +1,8 @@
 export type DeckKey = 'warmup' | 'workoutA' | 'workoutB';
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'coral' | 'light' | 'monotone';
+export type ThemePreference = ThemeMode | 'system';
 export type SoundMode = 'voice' | 'beeps' | 'muted';
+export type NavTab = 'cockpit' | 'decks' | 'workout' | 'schedule' | 'rules';
 export type TempoKey = '3-1-1' | '2-0-1' | '4-1-1';
 export type SheetKey = 'sheet1' | 'sheet2' | 'sheet3' | 'sheet4';
 
@@ -41,6 +43,7 @@ export interface TempoPhase {
 
 export interface PersistedState {
   theme: ThemeMode;
+  themePreference: ThemePreference;
   soundMode: SoundMode;
   rotationOpen: boolean;
   rotationDone: Record<string, boolean>;

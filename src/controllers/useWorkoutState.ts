@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { DECKS, SHEET_KEYS } from '@/models/exercises';
 import { ROTATION_SLOTS } from '@/models/rotation';
 import { loadInitialState, safeSet, STORAGE_KEY } from '@/models/storage';
-import { DeckKey, Exercise, PersistedState, SheetKey, SoundMode } from '@/models/types';
+import { DeckKey, Exercise, PersistedState, SheetKey, SoundMode, ThemeMode } from '@/models/types';
+
+const THEME_META_COLOR: Record<ThemeMode, string> = {
+  coral: '#0c0a09',
+  light: '#e5dfd3',
+  monotone: '#09090b',
+};
 
 export function useWorkoutState() {
   const [state, setState] = useState<PersistedState>(loadInitialState);
@@ -17,9 +23,33 @@ export function useWorkoutState() {
     safeSet(STORAGE_KEY, state);
   }, [state]);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', state.theme === 'dark');
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('theme-coral', 'theme-light', 'theme-monotone', 'dark');
+    root.classList.add(`theme-${state.theme}`);
+    if (state.theme !== 'light') root.classList.add('dark');
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_META_COLOR[state.theme]);
   }, [state.theme]);
+
+  useEffect(() => {
+    if (state.themePreference !== 'system') return;
+
+    const media = window.matchMedia('(prefers-color-scheme: light)');
+    const applySystemTheme = () => {
+      const theme: ThemeMode = media.matches ? 'light' : 'coral';
+      setState((prev) => (prev.themePreference === 'system' ? { ...prev, theme } : prev));
+    };
+
+    if (media.addEventListener) {
+      media.addEventListener('change', applySystemTheme);
+      return () => media.removeEventListener('change', applySystemTheme);
+    }
+
+    media.addListener(applySystemTheme);
+    return () => media.removeListener(applySystemTheme);
+  }, [state.themePreference]);
 
   // Auto-probe public/sheets/sheet1.webp..sheet4.webp
   useEffect(() => {
@@ -31,8 +61,19 @@ export function useWorkoutState() {
     });
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setState((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' }));
+  const setTheme = useCallback((theme: ThemeMode) => {
+    setState((prev) => ({ ...prev, theme, themePreference: theme }));
+  }, []);
+
+  const cycleTheme = useCallback((): ThemeMode => {
+    const order: ThemeMode[] = ['coral', 'light', 'monotone'];
+    const next = order[(order.indexOf(state.theme) + 1) % order.length];
+    setState((prev) => ({ ...prev, theme: next, themePreference: next }));
+    return next;
+  }, [state.theme]);
+
+  const setSoundMode = useCallback((soundMode: SoundMode) => {
+    setState((prev) => ({ ...prev, soundMode }));
   }, []);
 
   const cycleSoundMode = useCallback((): SoundMode => {
@@ -41,10 +82,6 @@ export function useWorkoutState() {
     setState((prev) => ({ ...prev, soundMode: next }));
     return next;
   }, [state.soundMode]);
-
-  const toggleRotationOpen = useCallback(() => {
-    setState((prev) => ({ ...prev, rotationOpen: !prev.rotationOpen }));
-  }, []);
 
   const toggleSlotDone = useCallback((slotId: string) => {
     let becameDone = false;
@@ -58,18 +95,27 @@ export function useWorkoutState() {
     return becameDone;
   }, []);
 
-  const logWorkoutToSchedule = useCallback((type: 'A' | 'B') => {
-    const slot = ROTATION_SLOTS.find((s) => s.type === type && !state.rotationDone[s.id]);
-    if (!slot) return null;
-    setState((prev) => ({
-      ...prev,
-      rotationDone: { ...prev.rotationDone, [slot.id]: true },
-    }));
-    return slot;
-  }, [state.rotationDone]);
+  const logWorkoutToSchedule = useCallback(
+    (type: 'A' | 'B') => {
+      const slot = ROTATION_SLOTS.find((s) => s.type === type && !state.rotationDone[s.id]);
+      if (!slot) return null;
+      setState((prev) => ({
+        ...prev,
+        rotationDone: { ...prev.rotationDone, [slot.id]: true },
+      }));
+      return slot;
+    },
+    [state.rotationDone]
+  );
 
   const resetSchedule = useCallback(() => {
+    const snapshot = { ...state.rotationDone };
     setState((prev) => ({ ...prev, rotationDone: {} }));
+    return snapshot;
+  }, [state.rotationDone]);
+
+  const restoreRotationDone = useCallback((snapshot: Record<string, boolean>) => {
+    setState((prev) => ({ ...prev, rotationDone: snapshot }));
   }, []);
 
   const setActiveDeck = useCallback((deck: DeckKey) => {
@@ -93,10 +139,11 @@ export function useWorkoutState() {
   }, []);
 
   const markNextSetDone = useCallback((ex: Exercise) => {
-    if (!ex.sets) return;
+    const setCount = ex.sets;
+    if (!setCount) return;
     setState((prev) => {
       const nextSets = { ...prev.sets };
-      for (let s = 1; s <= ex.sets!; s++) {
+      for (let s = 1; s <= setCount; s++) {
         const k = `${ex.id}-s${s}`;
         if (!nextSets[k]) {
           nextSets[k] = true;
@@ -107,16 +154,25 @@ export function useWorkoutState() {
     });
   }, []);
 
-  const resetDeckSets = useCallback((deck: DeckKey) => {
-    setState((prev) => {
-      const nextSets = { ...prev.sets };
-      DECKS[deck].forEach((ex) => {
-        for (let s = 1; s <= (ex.sets || 0); s++) {
-          delete nextSets[`${ex.id}-s${s}`];
-        }
+  const resetDeckSets = useCallback(
+    (deck: DeckKey) => {
+      const snapshot = { ...state.sets };
+      setState((prev) => {
+        const nextSets = { ...prev.sets };
+        DECKS[deck].forEach((ex) => {
+          for (let s = 1; s <= (ex.sets || 0); s++) {
+            delete nextSets[`${ex.id}-s${s}`];
+          }
+        });
+        return { ...prev, sets: nextSets };
       });
-      return { ...prev, sets: nextSets };
-    });
+      return snapshot;
+    },
+    [state.sets]
+  );
+
+  const restoreSets = useCallback((snapshot: Record<string, boolean>) => {
+    setState((prev) => ({ ...prev, sets: snapshot }));
   }, []);
 
   const updateNote = useCallback((exId: string, text: string) => {
@@ -144,17 +200,20 @@ export function useWorkoutState() {
     sheetUrls,
     nextSlot,
     isExDone,
-    toggleTheme,
+    setTheme,
+    cycleTheme,
+    setSoundMode,
     cycleSoundMode,
-    toggleRotationOpen,
     toggleSlotDone,
     logWorkoutToSchedule,
     resetSchedule,
+    restoreRotationDone,
     setActiveDeck,
     setStepIndex,
     toggleSet,
     markNextSetDone,
     resetDeckSets,
+    restoreSets,
     updateNote,
   };
 }

@@ -33,3 +33,6 @@ android/.cxx/
 *.njsproj
 *.sln
 *.sw?
+
+*.jks
+*.keystore
